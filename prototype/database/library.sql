@@ -1,0 +1,9 @@
+CREATE DATABASE IF NOT EXISTS athina_library CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE athina_library;
+CREATE TABLE roles (role_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, role_name VARCHAR(30) NOT NULL UNIQUE) ENGINE=InnoDB;
+INSERT INTO roles(role_name) VALUES ('member'),('librarian');
+CREATE TABLE users (user_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(50) NOT NULL UNIQUE, email VARCHAR(255) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL, role_id INT UNSIGNED NOT NULL, FOREIGN KEY(role_id) REFERENCES roles(role_id)) ENGINE=InnoDB;
+CREATE TABLE books (book_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, title VARCHAR(255) NOT NULL, author VARCHAR(255) NOT NULL, isbn VARCHAR(20)) ENGINE=InnoDB;
+CREATE TABLE reservations (reservation_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, book_id INT UNSIGNED NOT NULL, reserved_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, status ENUM('active','cancelled','fulfilled','expired') NOT NULL DEFAULT 'active', FOREIGN KEY(user_id) REFERENCES users(user_id), FOREIGN KEY(book_id) REFERENCES books(book_id)) ENGINE=InnoDB;
+CREATE TABLE loans (loan_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, book_id INT UNSIGNED NOT NULL, loaned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, due_at DATETIME NOT NULL, returned_at DATETIME NULL, FOREIGN KEY(user_id) REFERENCES users(user_id), FOREIGN KEY(book_id) REFERENCES books(book_id)) ENGINE=InnoDB;
+CREATE VIEW available_books AS SELECT b.* FROM books b WHERE NOT EXISTS (SELECT 1 FROM reservations r WHERE r.book_id=b.book_id AND r.status='active') AND NOT EXISTS (SELECT 1 FROM loans l WHERE l.book_id=b.book_id AND l.returned_at IS NULL);
